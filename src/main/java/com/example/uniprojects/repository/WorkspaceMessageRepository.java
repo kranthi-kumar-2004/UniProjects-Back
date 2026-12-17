@@ -1,0 +1,12 @@
+package com.example.uniprojects.repository;
+
+import com.example.uniprojects.entity.WorkspaceMessage;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+
+public interface WorkspaceMessageRepository
+        extends JpaRepository<WorkspaceMessage, Long> {
+
+    List<WorkspaceMessage> findByWorkspace_IdOrderByCreatedAtAsc(Long workspaceId);
+}
