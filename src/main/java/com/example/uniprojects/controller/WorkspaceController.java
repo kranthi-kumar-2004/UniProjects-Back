@@ -40,8 +40,23 @@ public class WorkspaceController {
         );
     }
 
+
     // =====================================================
-    // RESOURCES
+    // ADMIN - ALL WORKSPACES
+    // =====================================================
+
+    @GetMapping("/admin/all-workspaces")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<MyProjectResponse>> getAllWorkspaces() {
+
+        return ResponseEntity.ok(
+                workspaceService.getAllWorkspaces()
+        );
+    }
+
+
+    // =====================================================
+    // STUDENT - GET RESOURCES
     // =====================================================
 
     @GetMapping("/{workspaceId}/resources")
@@ -57,6 +72,26 @@ public class WorkspaceController {
                 )
         );
     }
+
+
+    // =====================================================
+    // ADMIN - GET RESOURCES
+    // =====================================================
+
+    @GetMapping("/admin/{workspaceId}/resources")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<WorkspaceResourceResponse>> getAdminResources(
+            @PathVariable Long workspaceId) {
+
+        return ResponseEntity.ok(
+                workspaceService.getAdminResources(workspaceId)
+        );
+    }
+
+
+    // =====================================================
+    // ADMIN - ADD RESOURCE
+    // =====================================================
 
     @PostMapping("/admin/{workspaceId}/resources")
     @PreAuthorize("hasRole('ADMIN')")
@@ -75,8 +110,9 @@ public class WorkspaceController {
                 );
     }
 
+
     // =====================================================
-    // MILESTONES
+    // STUDENT - GET MILESTONES
     // =====================================================
 
     @GetMapping("/{workspaceId}/milestones")
@@ -93,6 +129,26 @@ public class WorkspaceController {
         );
     }
 
+
+    // =====================================================
+    // ADMIN - GET MILESTONES
+    // =====================================================
+
+    @GetMapping("/admin/{workspaceId}/milestones")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<WorkspaceMilestoneResponse>> getAdminMilestones(
+            @PathVariable Long workspaceId) {
+
+        return ResponseEntity.ok(
+                workspaceService.getAdminMilestones(workspaceId)
+        );
+    }
+
+
+    // =====================================================
+    // ADMIN - ADD MILESTONE
+    // =====================================================
+
     @PostMapping("/admin/{workspaceId}/milestones")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<WorkspaceMilestoneResponse> addMilestone(
@@ -108,6 +164,11 @@ public class WorkspaceController {
                 );
     }
 
+
+    // =====================================================
+    // ADMIN - UPDATE MILESTONE
+    // =====================================================
+
     @PatchMapping("/admin/milestones/{milestoneId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<WorkspaceMilestoneResponse> updateMilestone(
@@ -122,8 +183,9 @@ public class WorkspaceController {
         );
     }
 
+
     // =====================================================
-    // MESSAGES
+    // MESSAGES - STUDENT / ADMIN
     // =====================================================
 
     @GetMapping("/{workspaceId}/messages")
@@ -142,6 +204,11 @@ public class WorkspaceController {
                 )
         );
     }
+
+
+    // =====================================================
+    // SEND MESSAGE - STUDENT / ADMIN
+    // =====================================================
 
     @PostMapping("/{workspaceId}/messages")
     @PreAuthorize("hasAnyRole('STUDENT', 'ADMIN')")
@@ -162,6 +229,7 @@ public class WorkspaceController {
                         )
                 );
     }
+
 
     // =====================================================
     // COMMON

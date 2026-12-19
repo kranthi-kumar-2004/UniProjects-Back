@@ -1,13 +1,11 @@
+
 package com.example.uniprojects.service;
 
 import com.example.uniprojects.dto.MyProjectResponse;
-
 import com.example.uniprojects.entity.*;
-
 import com.example.uniprojects.enums.MyProjectStatus;
 import com.example.uniprojects.enums.PaymentStatus;
 import com.example.uniprojects.enums.WorkspaceStatus;
-
 import com.example.uniprojects.repository.*;
 
 import jakarta.persistence.EntityNotFoundException;
@@ -31,6 +29,9 @@ public class PurchaseService {
     private final MyProjectRepository myProjectRepository;
     private final PaymentRepository paymentRepository;
     private final ProjectWorkspaceRepository workspaceRepository;
+
+    // NEW: Referral service
+    private final ReferralService referralService;
 
     /*
      * TEMPORARY PAYMENT SYSTEM
@@ -96,9 +97,17 @@ public class PurchaseService {
                 .paidAt(now)
                 .build();
 
-        paymentRepository.save(payment);
+        Payment savedPayment = paymentRepository.save(payment);
 
-        // 3. Create active workspace
+        // 3. Generate referral cashback
+        // Only if the purchasing student was referred by someone.
+        referralService.createRewardForPurchase(
+                user,
+                myProject,
+                savedPayment
+        );
+
+        // 4. Create active workspace
         ProjectWorkspace workspace = ProjectWorkspace.builder()
                 .myProject(myProject)
                 .title(project.getProjectTitle())
@@ -108,7 +117,7 @@ public class PurchaseService {
 
         workspaceRepository.save(workspace);
 
-        // 4. Return purchase response
+        // 5. Return purchase response
         return mapToResponse(myProject, workspace);
     }
 

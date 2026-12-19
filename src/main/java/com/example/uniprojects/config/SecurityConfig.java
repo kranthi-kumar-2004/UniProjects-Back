@@ -75,21 +75,29 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/error"
                         ).permitAll()
-
+                        
                         // PUBLIC PROJECT APIs
-
-                        // View all projects
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/projects"
                         ).permitAll()
 
-                        // View project details
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/projects/**"
                         ).permitAll()
 
+                        // ADMIN REFERRAL APIs
+                        .requestMatchers(
+                                "/api/referrals/admin/**"
+                        ).hasRole("ADMIN")
+
+                        // STUDENT REFERRAL APIs
+                        .requestMatchers(
+                                "/api/referrals/**"
+                        ).hasRole("STUDENT")
+                        .requestMatchers("/api/support/**").hasRole("STUDENT")
+                        .requestMatchers("/api/admin/support/**").hasRole("ADMIN")
                         // All remaining APIs require authentication
                         .anyRequest().authenticated()
                 )
@@ -125,7 +133,8 @@ public class SecurityConfig {
         // React frontend origins
         configuration.setAllowedOrigins(List.of(
                 "http://localhost:5173",
-                "http://192.168.25.102:5173"
+                "http://192.168.25.102:5173",
+                "https://uniprojects-front.vercel.app"
         ));
 
         // Allowed HTTP methods

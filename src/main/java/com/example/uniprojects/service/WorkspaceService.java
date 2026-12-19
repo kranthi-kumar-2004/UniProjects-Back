@@ -24,6 +24,7 @@ public class WorkspaceService {
     private final WorkspaceMilestoneRepository milestoneRepository;
     private final WorkspaceMessageRepository messageRepository;
 
+
     // =====================================================
     // COMMON METHODS
     // =====================================================
@@ -42,7 +43,7 @@ public class WorkspaceService {
                         new EntityNotFoundException("Workspace not found"));
     }
 
-    // Find workspace and verify student ownership
+    // Verify student workspace ownership
     private ProjectWorkspace getStudentWorkspace(
             Long workspaceId,
             String email) {
@@ -51,17 +52,20 @@ public class WorkspaceService {
 
         return workspaceRepository.findById(workspaceId)
                 .filter(workspace ->
-                        workspace.getMyProject()
-                                .getUser()
-                                .getId()
-                                .equals(user.getId())
+                        workspace.getMyProject() != null
+                                && workspace.getMyProject().getUser() != null
+                                && workspace.getMyProject()
+                                        .getUser()
+                                        .getId()
+                                        .equals(user.getId())
                 )
                 .orElseThrow(() ->
                         new EntityNotFoundException("Workspace not found"));
     }
 
+
     // =====================================================
-    // STUDENT WORKSPACES
+    // STUDENT - GET MY WORKSPACES
     // =====================================================
 
     @Transactional(readOnly = true)
@@ -72,39 +76,84 @@ public class WorkspaceService {
         return workspaceRepository.findAll()
                 .stream()
                 .filter(workspace ->
-                        workspace.getMyProject()
-                                .getUser()
-                                .getId()
-                                .equals(user.getId())
+                        workspace.getMyProject() != null
+                                && workspace.getMyProject().getUser() != null
+                                && workspace.getMyProject()
+                                        .getUser()
+                                        .getId()
+                                        .equals(user.getId())
                 )
-                .map(workspace -> {
-
-                    MyProject myProject = workspace.getMyProject();
-
-                    return MyProjectResponse.builder()
-                            .id(myProject.getId())
-                            .projectId(myProject.getProject().getId())
-                            .projectTitle(workspace.getTitle())
-                            .thumbnailUrl(
-                                    myProject.getProject().getThumbnailUrl()
-                            )
-                            .purchasePrice(myProject.getPurchasePrice())
-                            .status(myProject.getStatus())
-                            .workspaceId(workspace.getId())
-                            .workspaceStatus(
-                                    workspace.getStatus().name()
-                            )
-                            .expectedDeliveryDate(
-                                    myProject.getExpectedDeliveryDate()
-                            )
-                            .createdAt(workspace.getCreatedAt())
-                            .build();
-                })
+                .map(this::mapToMyProjectResponse)
                 .toList();
     }
 
+
     // =====================================================
-    // RESOURCES
+    // ADMIN - GET ALL WORKSPACES
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<MyProjectResponse> getAllWorkspaces() {
+
+        return workspaceRepository.findAll()
+                .stream()
+                .filter(workspace ->
+                        workspace.getMyProject() != null
+                )
+                .map(this::mapToMyProjectResponse)
+                .toList();
+    }
+
+
+    // =====================================================
+    // COMMON WORKSPACE RESPONSE MAPPER
+    // =====================================================
+
+    private MyProjectResponse mapToMyProjectResponse(
+            ProjectWorkspace workspace) {
+
+        MyProject myProject = workspace.getMyProject();
+
+        if (myProject == null) {
+            throw new EntityNotFoundException(
+                    "Workspace has no associated project purchase"
+            );
+        }
+
+        if (myProject.getProject() == null) {
+            throw new EntityNotFoundException(
+                    "Purchased project not found"
+            );
+        }
+
+        if (workspace.getStatus() == null) {
+            throw new IllegalStateException(
+                    "Workspace status is missing for workspace ID: "
+                            + workspace.getId()
+            );
+        }
+
+        return MyProjectResponse.builder()
+                .id(myProject.getId())
+                .projectId(myProject.getProject().getId())
+                .projectTitle(workspace.getTitle())
+                .thumbnailUrl(
+                        myProject.getProject().getThumbnailUrl()
+                )
+                .purchasePrice(myProject.getPurchasePrice())
+                .status(myProject.getStatus())
+                .workspaceId(workspace.getId())
+                .workspaceStatus(workspace.getStatus().name())
+                .expectedDeliveryDate(
+                        myProject.getExpectedDeliveryDate()
+                )
+                .createdAt(workspace.getCreatedAt())
+                .build();
+    }
+
+
+    // =====================================================
+    // STUDENT - GET RESOURCES
     // =====================================================
 
     @Transactional(readOnly = true)
@@ -120,6 +169,29 @@ public class WorkspaceService {
                 .map(this::mapResource)
                 .toList();
     }
+
+
+    // =====================================================
+    // ADMIN - GET RESOURCES
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<WorkspaceResourceResponse> getAdminResources(
+            Long workspaceId) {
+
+        getWorkspace(workspaceId);
+
+        return resourceRepository
+                .findByWorkspace_IdOrderByCreatedAtDesc(workspaceId)
+                .stream()
+                .map(this::mapResource)
+                .toList();
+    }
+
+
+    // =====================================================
+    // ADMIN - ADD RESOURCE
+    // =====================================================
 
     @Transactional
     public WorkspaceResourceResponse addResource(
@@ -143,6 +215,11 @@ public class WorkspaceService {
         return mapResource(resourceRepository.save(resource));
     }
 
+
+    // =====================================================
+    // RESOURCE RESPONSE MAPPER
+    // =====================================================
+
     private WorkspaceResourceResponse mapResource(
             WorkspaceResource resource) {
 
@@ -152,13 +229,18 @@ public class WorkspaceService {
                 .description(resource.getDescription())
                 .resourceUrl(resource.getResourceUrl())
                 .resourceType(resource.getResourceType())
-                .uploadedBy(resource.getUploadedBy().getFullName())
+                .uploadedBy(
+                        resource.getUploadedBy() != null
+                                ? resource.getUploadedBy().getFullName()
+                                : null
+                )
                 .createdAt(resource.getCreatedAt())
                 .build();
     }
 
+
     // =====================================================
-    // MILESTONES
+    // STUDENT - GET MILESTONES
     // =====================================================
 
     @Transactional(readOnly = true)
@@ -174,6 +256,29 @@ public class WorkspaceService {
                 .map(this::mapMilestone)
                 .toList();
     }
+
+
+    // =====================================================
+    // ADMIN - GET MILESTONES
+    // =====================================================
+
+    @Transactional(readOnly = true)
+    public List<WorkspaceMilestoneResponse> getAdminMilestones(
+            Long workspaceId) {
+
+        getWorkspace(workspaceId);
+
+        return milestoneRepository
+                .findByWorkspace_IdOrderByCreatedAtAsc(workspaceId)
+                .stream()
+                .map(this::mapMilestone)
+                .toList();
+    }
+
+
+    // =====================================================
+    // ADMIN - ADD MILESTONE
+    // =====================================================
 
     @Transactional
     public WorkspaceMilestoneResponse addMilestone(
@@ -192,6 +297,11 @@ public class WorkspaceService {
 
         return mapMilestone(milestoneRepository.save(milestone));
     }
+
+
+    // =====================================================
+    // ADMIN - UPDATE MILESTONE
+    // =====================================================
 
     @Transactional
     public WorkspaceMilestoneResponse updateMilestone(
@@ -214,6 +324,11 @@ public class WorkspaceService {
         return mapMilestone(milestoneRepository.save(milestone));
     }
 
+
+    // =====================================================
+    // MILESTONE RESPONSE MAPPER
+    // =====================================================
+
     private WorkspaceMilestoneResponse mapMilestone(
             WorkspaceMilestone milestone) {
 
@@ -228,8 +343,9 @@ public class WorkspaceService {
                 .build();
     }
 
+
     // =====================================================
-    // MESSAGES
+    // GET MESSAGES - STUDENT / ADMIN
     // =====================================================
 
     @Transactional(readOnly = true)
@@ -250,6 +366,11 @@ public class WorkspaceService {
                 .map(this::mapMessage)
                 .toList();
     }
+
+
+    // =====================================================
+    // SEND MESSAGE - STUDENT / ADMIN
+    // =====================================================
 
     @Transactional
     public WorkspaceMessageResponse sendMessage(
@@ -274,16 +395,31 @@ public class WorkspaceService {
         return mapMessage(messageRepository.save(message));
     }
 
+
+    // =====================================================
+    // MESSAGE RESPONSE MAPPER
+    // =====================================================
+
     private WorkspaceMessageResponse mapMessage(
             WorkspaceMessage message) {
 
         return WorkspaceMessageResponse.builder()
                 .id(message.getId())
-                .senderName(message.getSender().getFullName())
-                .senderRole(message.getSender().getRole().name())
+                .senderName(
+                        message.getSender() != null
+                                ? message.getSender().getFullName()
+                                : null
+                )
+                .senderRole(
+                        message.getSender() != null
+                                && message.getSender().getRole() != null
+                                ? message.getSender().getRole().name()
+                                : null
+                )
                 .message(message.getMessage())
                 .read(message.isRead())
                 .createdAt(message.getCreatedAt())
                 .build();
     }
+
 }
